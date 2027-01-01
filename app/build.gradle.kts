@@ -11,10 +11,21 @@ android {
         applicationId = "com.tixly.app"
         minSdk = 24
         targetSdk = 34
-        versionCode = 1
-        versionName = "1.0.0"
+        versionCode = providers.gradleProperty("releaseVersionCode").orElse("1").get().toInt()
+        versionName = providers.gradleProperty("releaseVersionName").orElse("1.0.0").get()
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+    }
+
+    // Local release builds are unsigned unless a persistent signing key is supplied.
+    val releaseStoreFile = providers.environmentVariable("RELEASE_STORE_FILE").orNull
+    if (!releaseStoreFile.isNullOrBlank()) {
+        signingConfigs.create("release") {
+            storeFile = file(releaseStoreFile)
+            storePassword = providers.environmentVariable("RELEASE_STORE_PASSWORD").get()
+            keyAlias = providers.environmentVariable("RELEASE_KEY_ALIAS").get()
+            keyPassword = providers.environmentVariable("RELEASE_KEY_PASSWORD").get()
+        }
     }
 
     buildTypes {
@@ -25,7 +36,7 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
-            signingConfig = signingConfigs.getByName("debug") // Using debug key for testing
+            signingConfig = signingConfigs.findByName("release")
         }
         debug {
             isMinifyEnabled = false
